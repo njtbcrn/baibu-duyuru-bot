@@ -81,6 +81,102 @@ TRACKING_PARAMS = {
     "gclid",
 }
 
+# Turkish-aware student relevance filter rules (applied ONLY to university-wide `ibu` source)
+IBU_HARD_EXCLUDE_PATTERNS = [
+    # Procurement and tenders
+    re.compile(
+        r"\b(?:"
+        r"ihale\w*|doğrudan temin|satın alma|mal alımı|hizmet alımı|yapım işi|"
+        r"teknik şartname|ekap|pazarlık usulü|açık teklif|taşınmaz kiralama|devlet ihale"
+        r")\b"
+    ),
+    # Staff recruitment and personnel-only announcements
+    re.compile(
+        r"\b(?:"
+        r"sözleşmeli personel|personel alım\w*|personel başvuru\w*|personel sonuç\w*|"
+        r"personel yerleştirme|personel eğitim alma|personel ders verme|"
+        r"personel hareketlili\w*|personel görevlendirme|personel nakil|personel atama|"
+        r"personel servis\w*|personel yemek\w*|personel lojman\w*|"
+        r"öğretim üyesi alım\w*|öğretim elemanı alım\w*|araştırma görevlisi alım\w*|"
+        r"öğretim görevlisi alım\w*|akademik personel alım\w*|idari personel alım\w*|"
+        r"akademik kadro|memur alım\w*|işçi alım\w*|daimi işçi|geçici işçi|"
+        r"sözleşmeli bilişim|görevde yükselme|unvan değişikliği|naklen atama|"
+        r"kadro ilanı|atama ilanı|yedeklere ait başvuru|"
+        r"sınav görevli\w*|görevli tercih|gözetmen görevlendirme|hizmet içi eğitim"
+        r")\b"
+    ),
+    # Internal condolences and personal staff notices
+    re.compile(r"\b(?:taziye|başsağlığı|vefatı|vefat etmiştir|vefat eden)\b"),
+    # Non-student community, family, children, or senior events
+    re.compile(
+        r"\b(?:"
+        r"anneler üniversitede|çocuk üniversitesi|üçüncü yaş üniversitesi|"
+        r"tazelenme üniversitesi|velilere yönelik|kreş|anaokulu|emekli personel"
+        r")\b"
+    ),
+]
+
+IBU_STUDENT_INCLUDE_PATTERNS = [
+    # Academic calendars, exams, registration, courses
+    re.compile(
+        r"\b(?:"
+        r"öğrenci\w*|akademik takvim|sınav\w*|vize|final|bütünleme|tek ders|"
+        r"azami öğrenim|ders kayıt\w*|ders seçimi|kayıt yenileme|ekle sil|"
+        r"yatay geçiş|dikey geçiş|çift anadal|yandal|yaz okulu|yaz öğretimi|"
+        r"mezuniyet|diploma|transkript|pedagojik formasyon|harç|katkı payı|"
+        r"öğrenim ücreti|muafiyet|hazırlık sınıf\w*|not itiraz|ubys|obs|"
+        r"ders programı|eğitim öğretim|uzaktan eğitim|"
+        r"lisansüstü|yüksek lisans|doktora|önlisans|lisans"
+        r")\b"
+    ),
+    # Scholarships, financial aid, student support
+    re.compile(
+        r"\b(?:"
+        r"burs\w*|kyk|kısmi zamanlı|işkur gençlik|yemek bursu|maddi destek|barınma destek"
+        r")\b"
+    ),
+    # Campus closures, holidays, weather suspensions
+    re.compile(
+        r"\b(?:"
+        r"kar tatili|hava muhalefeti|olumsuz hava|tatil|eğitime ara|"
+        r"eğitim öğretime ara|derslere ara|resmi tatil|kampüs\w*|yerleşke\w*"
+        r")\b"
+    ),
+    # Transportation, cafeteria, accommodation
+    re.compile(
+        r"\b(?:"
+        r"yemekhane\w*|yemek listesi|yemek menü\w*|ring|otobüs|ulaşım|yurt\w*|barınma|konaklama"
+        r")\b"
+    ),
+    # Erasmus, exchange programs, internships
+    re.compile(
+        r"\b(?:"
+        r"erasmus|farabi|mevlana|değişim programı|staj\w*|iş yeri eğitimi|intörn\w*"
+        r")\b"
+    ),
+    # Student-oriented events, competitions, opportunities, deadlines
+    re.compile(
+        r"\b(?:"
+        r"yarışma\w*|teknofest|hackathon|kariyer\w*|fuar\w*|şenli\w*|festival\w*|"
+        r"toplulu\w*|kulüb\w*|kulüp\w*|seminer\w*|webinar\w*|söyleşi\w*|"
+        r"konferans\w*|panel\w*|atölye\w*|workshop|veri tabanı|kütüphane\w*|"
+        r"deneme erişimi|gençlik|tübitak|2209|son başvuru|tercih kılavuzu"
+        r")\b"
+    ),
+]
+
+IBU_SOFT_ADMIN_EXCLUDE_PATTERNS = [
+    re.compile(
+        r"\b(?:"
+        r"idari personel|akademik personel|kurum içi|kurum idari kurul\w*|"
+        r"lojman\w*|mal bildirimi|ek ders ücreti|norm kadro|döner sermaye|"
+        r"taşınır|iç denetim|sendika|toplu sözleşme|memuriyet|emeklilik|"
+        r"yükseltilme ve atanma|disiplin amirleri|genelge|ebys|hizmet envanteri|"
+        r"ihbarname|tebligat|yönetim kurulu|idari izin|personel\w*"
+        r")\b"
+    ),
+]
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
@@ -105,6 +201,33 @@ def tr_lower(text: str) -> str:
 
 def clean_whitespace(text: str) -> str:
     return " ".join(text.split()).strip()
+
+
+def tr_clean(text: str) -> str:
+    lowered = tr_lower(text)
+    cleaned = re.sub(r"[^0-9a-zçğıöşü]+", " ", lowered)
+    return " ".join(cleaned.split())
+
+
+def is_student_relevant_ibu(title: str) -> bool:
+    """Return True if a university-wide (www.ibu.edu.tr) announcement is student-relevant.
+
+    When relevance is uncertain, defaults to True to avoid missing important announcements.
+    """
+    text = tr_clean(title)
+    if not text:
+        return True
+
+    if any(pattern.search(text) for pattern in IBU_HARD_EXCLUDE_PATTERNS):
+        return False
+
+    if any(pattern.search(text) for pattern in IBU_STUDENT_INCLUDE_PATTERNS):
+        return True
+
+    if any(pattern.search(text) for pattern in IBU_SOFT_ADMIN_EXCLUDE_PATTERNS):
+        return False
+
+    return True
 
 
 def canonicalize_url(raw_url: str) -> str:
@@ -306,6 +429,7 @@ def scrape_ibu(session: requests.Session) -> list[Announcement]:
 
     links = container.select(".duyuru .list .all a[href]")
     results: list[Announcement] = []
+    filtered_out = 0
     for link in links:
         title_el = link.find("span")
         title = clean_whitespace(
@@ -313,6 +437,10 @@ def scrape_ibu(session: requests.Session) -> list[Announcement]:
         )
         href = urljoin("https://www.ibu.edu.tr/Website/", link["href"].strip())
         if not title or not href:
+            continue
+
+        if not is_student_relevant_ibu(title):
+            filtered_out += 1
             continue
 
         day_el = link.select_one(".tarih b")
@@ -336,6 +464,8 @@ def scrape_ibu(session: requests.Session) -> list[Announcement]:
                 sort_date=sort_date,
             )
         )
+    if filtered_out:
+        log.info("Filtered out %d non-student 'ibu' announcements", filtered_out)
     return results
 
 
